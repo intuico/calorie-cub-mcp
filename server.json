@@ -1,0 +1,27 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.caloriecub/calorie-cub",
+  "title": "Calorie Cub",
+  "description": "Log meals, check calories and macros, save recipes, and track weight in your Calorie Cub diary.",
+  "repository": {
+    "url": "https://github.com/intuico/calorie-cub-mcp",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "websiteUrl": "https://caloriecub.com/calorie-tracker-mcp-server",
+  "icons": [
+    {
+      "src": "https://caloriecub.com/apple-touch-icon.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "180x180"
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.caloriecub.com/mcp"
+    }
+  ]
+}
