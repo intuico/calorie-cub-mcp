@@ -1,5 +1,7 @@
 # Calorie Cub MCP Server & Agent Skill
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-intuico-calorie-cub-mcp-d204900f/badge.svg)](https://www.tensorblock.co/mcp/servers/github-intuico-calorie-cub-mcp-d204900f)
+
 Official hosted Model Context Protocol (MCP) server documentation and agent skill for **[Calorie Cub](https://caloriecub.com)**, maintained by **Intuico Digital, LLC**.
 
 Connect **Claude**, **ChatGPT**, **Grok Bot**, **Meta Muse**, **Claude Code**, **Codex**, **Cursor**, **Gemini**, or any remote MCP client to one verified food catalog (USDA FoodData Central + published nutrition from 70+ US restaurant chains) and one private food diary synced across web, iOS, and Android.
