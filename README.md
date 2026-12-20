@@ -81,14 +81,37 @@ url = "https://mcp.caloriecub.com/mcp"
 ```
 Then run `codex mcp login calorie-cub`.
 
-## Tools (20)
+## Edit a saved custom food
+
+With Calorie Cub Pro connected, try “Change my saved granola to 210 calories and 8 g of protein per serving.”
+
+1. Use `search_foods` and `get_food` with `diary:read` to check the private food, its version and its units. A basis of `serving` means one default serving. A basis of `g100` means 100 g. Ask if the match or units are unclear.
+2. Call `update_food` with `library:write`. Include the current `food_id`, `version` and only the requested changes. Here are sample arguments for granola with a serving basis at version 3.
+
+```json
+{
+  "food_id": "your-food-id",
+  "version": 3,
+  "nutrition": { "calories": 210, "protein_g": 8 }
+}
+```
+
+Omit fields to keep them. Send `null` only to clear a nullable field. On `version_conflict`, fetch the latest food and confirm the change before retrying. Use `save_food` to create a new food and `update_meal` to change a diary entry’s quantity, meal or date.
+
+**Only new logs use the updated values.** Meals you already logged, including today’s, keep their original nutrition and totals. Saved recipes stay the same.
+
+Manual edits are free on web, iOS and Android. Open **Library → My foods**, select the food, choose **Edit food**, then **Save changes**. To delete a food, select **Delete food** there. MCP has no saved food deletion tool. The `delete_meal` tool removes one diary entry.
+
+For scripts, see the [custom foods REST API](https://caloriecub.com/custom-foods-api) for credentials, editable fields and example requests.
+
+## Tools (21)
 
 Every tool enforces granular OAuth scopes on the server. Destructive operations are annotated so clients can confirm with you before running.
 
 | Tool | Description | Scope | Plan |
 | --- | --- | --- | --- |
 | `search_foods` | Search catalog (USDA + 70+ US restaurant chains) and private foods; returns serving IDs | `diary:read` | Free |
-| `get_food` | Get one food with all servings and nutrition details | `diary:read` | Free |
+| `get_food` | Get the current version, basis, servings and nutrition for one food | `diary:read` | Free |
 | `get_recent_foods` | Foods you logged most recently | `diary:read` | Free |
 | `get_favorites` | Foods and recipes you starred | `diary:read` | Free |
 | `get_recipe` | Recipe ingredients, per-serving nutrition, and totals | `diary:read` | Free |
@@ -97,21 +120,24 @@ Every tool enforces granular OAuth scopes on the server. Destructive operations 
 | `get_goals` | Timezone, units, daily calorie/macro goals, and target weight | `diary:read` | Free |
 | `get_weights` | Recent weight entries, newest first | `diary:read` | Free |
 | `send_feedback` | Send user-confirmed feedback to the Calorie Cub team (up to 3/day) | `diary:read` | Free |
-| `log_meal` | Log a food serving to a meal on a local date (idempotent; server computes nutrition) | `diary:write` | Pro |
+| `log_meal` | Log one food serving on a local date with server-calculated nutrition | `diary:write` | Free preview, then Pro |
 | `update_meal` | Update quantity, meal, or date of an entry (version-checked) | `diary:write` | Pro |
 | `delete_meal` | Delete one diary entry | `diary:write` | Pro |
 | `copy_meals` | Copy entries from one date or meal to another date | `diary:write` | Pro |
 | `log_weight` | Record body weight (kg) for a local date | `diary:write` | Pro |
 | `save_food` | Create a private custom food with label nutrition | `library:write` | Pro |
-| `save_recipe` | Create a private recipe from catalog foods with per-serving math | `library:write` | Pro |
+| `update_food` | Edit your private food’s nutrition, name or default serving for future logs using its current version | `library:write` | Pro |
+| `save_recipe` | Create a private recipe from foods with per-serving math | `library:write` | Pro |
 | `set_favorite` | Star or unstar a food or recipe | `library:write` | Pro |
 | `suggest_food_correction` | Submit a nutrition correction for human review | `library:write` | Pro |
 | `set_goals` | Update calorie/macro goals, target weight, units, or timezone | `goals:write` | Pro |
 
 ## Plans & Limits
 
-- **Free:** Unlimited tracking in the web, iOS, and Android apps, plus read-only MCP and personal API access (1 connected app, 200 tool calls/day, 1 personal API key).
-- **Pro ($6.99/month or $39.99/year with a 3-day free trial):** All 20 MCP tools (read + write), unlimited connected apps, 2,000 tool calls/day, and up to 5 personal API keys.
+- **Free** includes unlimited manual tracking, one connected app, one personal API key, reads and 200 daily calls. With write permission, `log_meal` can log existing foods for three separate 24-hour periods shared across assistants.
+- **Pro** includes all 21 MCP tools, unlimited connected apps, up to five personal API keys and 2,000 daily calls. It costs $6.99 per month or $39.99 per year with a 3-day trial on the annual plan.
+
+MCP tool calls and personal API key requests share the daily limit, which resets at 00:00 UTC. REST writes require Pro and a Read and write key.
 
 ## What's Inside
 

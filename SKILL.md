@@ -1,6 +1,6 @@
 ---
 name: calorie-cub
-description: Log meals, check calories and macros, save recipes, and track weight in a person's Calorie Cub diary through its hosted MCP server. Use when someone asks to log what they ate, see what they ate, check progress against calorie or protein goals, or save a recipe.
+description: Log meals, check calories and macros, edit custom foods, save recipes, and track weight in a person's Calorie Cub diary through its MCP server. Use when someone asks to log what they ate, see what they ate, check progress against calorie or protein goals, edit a saved food label, or save a recipe.
 homepage: https://caloriecub.com/calorie-tracker-mcp-server
 ---
 
@@ -11,7 +11,8 @@ Calorie Cub is a calorie and macro diary built for AI agents. One verified food 
 - Remote MCP server: `https://mcp.caloriecub.com/mcp` (Streamable HTTP, stateless)
 - Auth: OAuth 2.1 with PKCE (S256) and dynamic client registration, or a personal API key (`Authorization: Bearer cc_...`)
 - Auth & scopes guide: https://caloriecub.com/auth.md
-- Full connector documentation (all 20 tools, limits, errors): https://caloriecub.com/calorie-tracker-mcp-server
+- Full connector documentation (all 21 tools, limits, errors): https://caloriecub.com/calorie-tracker-mcp-server
+- Custom foods REST API: https://caloriecub.com/custom-foods-api
 - Machine-readable site overview: https://caloriecub.com/llms.txt
 
 ## Connect
@@ -27,14 +28,34 @@ Add `https://mcp.caloriecub.com/mcp` as a remote HTTP MCP server in your client,
 | Meta Muse | Add remote MCP URL `https://mcp.caloriecub.com/mcp` with OAuth (official Muse connector listing is submitted and in review). Guide: https://caloriecub.com/muse-diet |
 | Codex, Cursor, VS Code, Gemini, other HTTP MCP clients | Add `https://mcp.caloriecub.com/mcp` as a remote HTTP MCP server and sign in with OAuth (or pass a personal API key) |
 
-For clients that do not support OAuth, the person can create a personal API key in Calorie Cub Settings -> API keys (`cc_...`) and configure it as `Authorization: Bearer cc_...`. Never paste a key or password into chat or commits.
+For clients that do not support OAuth, the person can create a personal API key in Calorie Cub Settings → API and automation → Manage API access (`cc_...`) and configure it as `Authorization: Bearer cc_...`. Never paste a key or password into chat or commits.
 
 ## Log a meal
 
-1. Call `search_foods` with what the person ate (include the restaurant name for chain items). Pick the closest match and one of its serving IDs.
-2. Call `log_meal` with `food_id`, `serving_id`, `quantity`, `meal` (`breakfast`, `lunch`, `dinner`, `snacks`), the person's local `date` (`YYYY-MM-DD`), and a fresh `idempotency_key`. Reuse a key only to retry the same request. The server computes nutrition; never send manual macro math.
-3. If nothing matches: call `save_food` with label values (leave unknown nutrients `null`, never `0`), then log it.
-4. For recurring meals: call `save_recipe` from catalog foods, then log the recipe like a food.
+1. `search_foods` with what the person ate (include the restaurant name for chain items). Pick the closest match and one of its serving ids.
+2. `log_meal` with `food_id`, `serving_id`, `quantity`, `meal` (breakfast, lunch, dinner, snacks), the person's local `date` (YYYY-MM-DD), and a fresh `idempotency_key`. Reuse a key only to retry the same request. The server computes nutrition; never send numbers.
+3. If nothing matches, Pro users can use `save_food` with the label values (leave unknown nutrients null), then log it. Free users can create the food in Calorie Cub. Never claim an unmatched item was saved.
+4. With Pro, use `save_recipe` for something they eat often. Anyone with logging access can log an existing recipe like a food.
+
+## Edit a private food
+
+For “Change my saved granola to 210 calories and 8 g of protein per serving,” use `search_foods` and `get_food` with `diary:read` to verify the private food, current version and basis. Ask if the food or units are unclear. Values are per default serving for `serving` or per 100 g for `g100`.
+
+With Pro and `library:write`, call `update_food` with only the requested changes. Example arguments for a serving-based food at version 3, using the actual ID and version from `get_food` in place of the sample values.
+
+```json
+{"food_id":"your-food-id","version":3,"nutrition":{"calories":210,"protein_g":8}}
+```
+
+Omit unchanged values. Pass null only to clear a nullable field. On `version_conflict`, check the latest food and confirm before retrying. If editing is unavailable, offer the free app path **Library → My foods → select the food → Edit food → Save changes**.
+
+Explain that only new logs use the new values. Previously logged meals, including today’s, diary totals and saved recipes stay unchanged. Use `update_meal` only for an entry’s quantity, meal or date.
+
+To delete a saved food, direct the user to Library → My foods → select the food → Delete food in the app. `delete_meal` removes one diary entry only. Never clear the food’s fields or remove diary entries to simulate deleting a food.
+
+## Free AI logging
+
+With diary write permission, Free accounts can try `log_meal` for three separate 24-hour periods shared across assistants. Each period starts on the next successful meal save outside an active period. No card is needed. Relay `message_to_user` once when present, with the local deadline if known. Confirm only items that saved. If logging is blocked, offer free manual logging or https://caloriecub.com/pro. Never promise a subscription trial. Other writes require Pro.
 
 ## Answer diary questions
 
@@ -49,6 +70,6 @@ For clients that do not support OAuth, the person can create a personal API key 
 
 - Confirm before calling `delete_meal`, `set_goals`, `log_weight`, or logging many items at once.
 - `update_meal` requires the entry's current `version` from `get_diary`.
-- Errors starting with `plan_limit`, `insufficient_scope`, or `daily_limit_reached` mean stop and tell the person; retrying will not help. Reading the diary is free (200 calls/day); writing meals, custom foods, recipes, weights, and goals requires Calorie Cub Pro (2,000 calls/day).
+- For `plan_limit`, `insufficient_scope` or `daily_limit_reached`, stop and explain the message. Retry only unsaved items after the person resolves the issue and asks. MCP tool calls and personal API requests share a daily limit of 200 on Free or 2,000 on Pro, resetting at 00:00 UTC.
 - `send_feedback` is only for sending feedback to the Calorie Cub team after the person explicitly agrees (max 3/day).
 - Calorie Cub is a food diary, not medical advice.
